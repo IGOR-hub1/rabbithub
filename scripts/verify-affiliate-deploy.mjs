@@ -23,6 +23,13 @@ const required = [
   'lib/pix-status.js',
   'lib/pix-entitlements.js',
   'lib/plan-duration.js',
+  'x-bunny-shared/finance-ledger.js',
+  'x-bunny-shared/firebase-rtdb-store.js',
+  'x-bunny-shared/firebase-projects.js',
+  'x-bunny-shared/firebase-auth.js',
+  'x-bunny-shared/partner-vip.js',
+  'x-bunny-shared/payout-verifier.js',
+  'x-bunny-shared/partners-service.js',
   'public/admin.html',
   'public/partners.html',
   'public/affiliates-admin.html',
@@ -31,6 +38,13 @@ const required = [
 ];
 const missing = required.filter(file => !fs.statSync(path.join(root, file), {throwIfNoEntry: false})?.isFile());
 if (missing.length) throw new Error('Deploy incompleto. Arquivos ausentes: ' + missing.join(', '));
+const adminHtml = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
+const playerHtml = fs.readFileSync(path.join(root, 'public/player-animes.html'), 'utf8');
+if (!adminHtml.includes("dk_broadcast/config/customPlayerEnabled") ||
+    !playerHtml.includes('originalScraperIframe') ||
+    !playerHtml.includes('dk_broadcast/config/customPlayerEnabled')) {
+  throw new Error('Deploy incompleto. A opção global de player não está nas páginas publicadas.');
+}
 if (config.framework !== null || config.outputDirectory !== 'public' ||
     !config.functions?.['api/affiliates.mjs'] || !config.functions?.['api/stream.mjs'] ||
     !config.functions?.['api/pix-order.js'] ||
