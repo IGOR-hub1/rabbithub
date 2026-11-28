@@ -1,0 +1,23 @@
+# Cupons de primeira compra para VIP e Plus
+
+Esta etapa integra a tela **Planos** do X-Bunny Animes ao Firebase Partners, preservando o Pix existente. Nenhum deploy ou cobrança real foi ativado. A integração atual do Mercado Pago usa apenas `MERCADO_PAGO_TEST_ACCESS_TOKEN`, Webhook assinado de teste e preços provisórios. O fluxo de cupom permanece desligado por padrão.
+
+## Fluxo
+
+1. O comprador autenticado escolhe VIP ou Plus, informa um cupom e clica **Aplicar**. `POST /api/coupon-quote` valida o ID token principal, a conta, a primeira compra, o status do parceiro, o cupom ativo, a campanha, os planos permitidos, a validade e os limites. A consulta ao histórico de pedidos é limitada a 1.000 registros e falha fechada acima disso. A resposta contém somente preço original, desconto e valor final calculados no servidor.
+2. `POST /api/pix-order` aceita `planId` e opcionalmente `couponCode`. Nunca aceita um valor enviado pelo navegador. Para cupom, reserva uma única primeira compra por UID e uma vaga no cupom e na campanha, usando ETags do Realtime Database Partners. Guarda a regra e o preço no pedido Firestore. A Orders API recebe o valor final e uma chave idempotente igual ao `orderId`.
+3. O Webhook de teste valida HMAC, consulta `GET /v1/orders/{id}` com o Access Token no servidor, confere referência, moeda, valor e transação. Só após o estado `processed/accredited` registra resgate, conversão, contadores agregados e comissão `pending`, com IDs derivados do `orderId`. A ativação de VIP continua no fluxo existente do backend.
+4. Pedidos recusados, cancelados ou expirados liberam reservas sem contabilizar resgate. Um reembolso marca resgate, conversão e comissão como revertidos; a primeira compra permanece consumida. Comissão já paga recebe `recoveryRequired` para conciliação. Se o VIP já foi concedido, o pedido recebe `entitlementReviewRequired`; a reversão desse benefício exige revisão porque a conta pode ter outras concessões válidas. Não há transferência financeira automática.
+
+Cupom e campanha podem limitar a oferta a VIP, Plus ou ambos. O Control permite ativar **somente cupons** após revisão administrativa. Códigos de dias grátis e links permanecem fora deste checkout. Uma campanha ou cupom com limite de usos acima de 1.000 não pode ser ativado para o fluxo promocional atual. O registro do comprador `couponBuyer/{uid}` e os mapas de reserva impedem reutilização e cobranças concorrentes; com a função de teste habilitada, a criação de Pix normal também reserva a primeira compra antes de chamar o gateway. Reservas que ficarem sem estado terminal por falha externa exigem conciliação antes de liberar a vaga; o código falha fechado para não duplicar descontos.
+
+## Configuração necessária no servidor do site
+
+- `PARTNERS_FIREBASE_PROJECT_ID`: ID do segundo Firebase, distinto do principal.
+- `PARTNERS_FIREBASE_DATABASE_URL`: URL HTTPS exata do Realtime Database Partners.
+- `PARTNERS_FIREBASE_SERVICE_ACCOUNT_JSON`: JSON de uma conta de serviço do projeto Partners para o runtime do site, somente no servidor. Pode ser uma conta separada das usadas pelos painéis.
+- `PARTNERS_COUPONS_TEST_ENABLED=true`: habilita **apenas o fluxo de cupons no checkout de teste**. Ausente ou diferente de `true`, a API de cotação recusa o cupom e a compra sem cupom continua funcionando.
+
+As variáveis existentes `FIREBASE_SERVICE_ACCOUNT_JSON`, `MERCADO_PAGO_TEST_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET_TEST` continuam necessárias no site. Não copie Access Token nem JSON de serviço para `public/`. Publique as regras de [firebase-partners/database.rules.json](firebase-partners/database.rules.json) somente no projeto Partners: elas negam toda escrita direta do navegador, inclusive reservas, saldos, resgates e comissões. O Admin Supremo deve criar campanha e cupom, definir planos, limites e comissão, e ativar o cupom manualmente. Sem o novo Firebase, as credenciais de servidor, regras e eventos de teste verificados, não há cupom utilizável.
+
+Os testes locais usam stores em memória e uma Orders API simulada; não comprovam aprovação automática do Pix no sandbox com os preços provisórios. Antes de liberar cobranças promocionais fora do teste, valide o valor mínimo aceito, a conciliação de reservas interrompidas, reembolsos, relatórios e concessão/revogação de benefícios no ambiente real. A documentação atual do Mercado Pago descreve [assinatura e consulta da order após Webhook](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/notifications) e os [estados de pagamento, incluindo reembolso](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-management/status/order-status).
