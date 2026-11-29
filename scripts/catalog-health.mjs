@@ -30,6 +30,7 @@ if (firstAnime) {
     const metadata = adapter._test.parseEpisodePage(episodeHtml, episodeUrl);
     let iframeHeaders = null;
     let providerApi = null;
+    let finalProviderHeaders = null;
     if (metadata.iframe) {
       const response = await fetch(metadata.iframe, {redirect:'manual',headers:{Referer:episodeUrl}});
       iframeHeaders = {
@@ -64,14 +65,27 @@ if (firstAnime) {
       const postBody = await postResponse.text();
       providerApi = {
         cookies:!!cookies,
-        get:{status:getResponse.status,bytes:Buffer.byteLength(getBody),provider:adapter._test.providerFromPayload(getBody)},
-        post:{status:postResponse.status,bytes:Buffer.byteLength(postBody),provider:adapter._test.providerFromPayload(postBody)}
+        get:{status:getResponse.status,bytes:Buffer.byteLength(getBody),foundProvider:!!adapter._test.providerFromPayload(getBody)},
+        post:{status:postResponse.status,bytes:Buffer.byteLength(postBody),foundProvider:!!adapter._test.providerFromPayload(postBody)}
       };
+      const finalProvider = adapter._test.providerFromPayload(getBody) || adapter._test.providerFromPayload(postBody);
+      if (finalProvider) {
+        const providerResponse = await fetch(finalProvider,{redirect:'manual',headers:{Referer:servicePage}});
+        finalProviderHeaders = {
+          origin:new URL(finalProvider).origin,
+          status:providerResponse.status,
+          frame:providerResponse.headers.get('x-frame-options'),
+          csp:providerResponse.headers.get('content-security-policy')
+        };
+        await providerResponse.body?.cancel();
+      }
     }
     playback = {
       anime:firstAnime.slug, episodes:details.episodios.length,
       episode:episode.link, iframe:metadata.iframe,
-      coordinates:adapter._test.serviceCoordinates(metadata.iframe), iframeHeaders, providerApi
+      coordinates:adapter._test.serviceCoordinates(metadata.iframe), iframeHeaders, providerApi,
+      finalProviderHeaders,
+      episodeHeaders:{frame:episodeResponse.headers.get('x-frame-options'),csp:episodeResponse.headers.get('content-security-policy')}
     };
   }
 }

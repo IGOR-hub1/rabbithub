@@ -30,6 +30,7 @@ const required = [
   'x-bunny-shared/partner-vip.js',
   'x-bunny-shared/payout-verifier.js',
   'x-bunny-shared/partners-service.js',
+  'API ANIMES E CHAT/database.rules.json',
   'public/admin.html',
   'public/partners.html',
   'public/affiliates-admin.html',
@@ -40,10 +41,10 @@ const missing = required.filter(file => !fs.statSync(path.join(root, file), {thr
 if (missing.length) throw new Error('Deploy incompleto. Arquivos ausentes: ' + missing.join(', '));
 const adminHtml = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
 const playerHtml = fs.readFileSync(path.join(root, 'public/player-animes.html'), 'utf8');
-if (!adminHtml.includes("playerMode:enabled?'custom':'original'") ||
+if (!adminHtml.includes('Iframe original obrigatório') ||
     !playerHtml.includes('originalScraperIframe') ||
-    !playerHtml.includes('dk_broadcast/config/playerMode')) {
-  throw new Error('Deploy incompleto. A opção global de player não está nas páginas publicadas.');
+    !playerHtml.includes('exibirPlayerOriginal(playerData)')) {
+  throw new Error('Deploy incompleto. O modo de player original não está nas páginas publicadas.');
 }
 if (config.framework !== null || config.outputDirectory !== 'public' ||
     !config.functions?.['api/affiliates.mjs'] || !config.functions?.['api/stream.mjs'] ||

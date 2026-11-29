@@ -504,6 +504,8 @@ body{padding-top:56px;padding-bottom:32px}
 
 /* ============ CUSTOM PLAYER (Netflix-like, cores Draksyon) ============ */
 .dk-player{position:absolute;inset:0;color:#fff;font-family:inherit;user-select:none;-webkit-user-select:none;}
+/* O player próprio fica guardado para eventual retorno, sem aparecer no modo original. */
+body[data-page="player"] #dk-player{display:none!important}
 .dk-player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block;}
 .dk-player .dk-ui{position:absolute;inset:0;z-index:4;opacity:0;transition:opacity .28s ease;pointer-events:none;visibility:hidden;}
 .dk-player.dk-ready.dk-show .dk-ui,
@@ -1224,21 +1226,8 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
     var LS_SPEED = 'rabbithub_player_speed_v1';
 
     function customPlayerEnabledForEpisode(){
-        return new Promise(function(resolve){
-            var settled=false;
-            var timer=window.setTimeout(function(){finish(false);},4000);
-            function finish(value){
-                if(settled)return;
-                settled=true;window.clearTimeout(timer);resolve(value);
-            }
-            try {
-                if(!window.firebase || !window.DK_FIREBASE_CONFIG) return finish(false);
-                if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(window.DK_FIREBASE_CONFIG);
-                firebase.database().ref('dk_broadcast/config/playerMode').once('value').then(function(snapshot){
-                    finish(snapshot.val() === 'custom');
-                },function(){ finish(false); });
-            } catch(e){ finish(false); }
-        });
+        // Pausa temporária global: nenhuma configuração remota reativa o player próprio.
+        return Promise.resolve(false);
     }
 
     var allEpisodes = [];
@@ -1785,12 +1774,16 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
     }
 
     function originalScraperIframe(data){
-        var candidates=[data&&data.serviceIframe,data&&data.iframe];
+        // O iframe intermediário serv01 restringe frame-ancestors ao domínio
+        // da fonte. O provedor final é o player original que pode abrir aqui.
+        var candidates=[data&&data.provider,data&&data.iframe];
         for(var i=0;i<candidates.length;i++){
             try {
                 var url=new URL(String(candidates[i]||''));
                 if(url.protocol!=='https:'||url.username||url.password||
                         (url.port&&url.port!=='443'))continue;
+                if((url.hostname==='meusdoramas.club'||/\.meusdoramas\.club$/i.test(url.hostname))&&
+                        /^#\/?(?:video|watch)\//i.test(url.hash))continue;
                 if(/\/videoplayback(?:[/?#]|$)/i.test(url.pathname)||
                         /\.(?:mp4|m3u8|mpd|webm|m4v|mov|og[gv])$/i.test(url.pathname))continue;
                 return url.href;
@@ -1812,6 +1805,51 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         return '';
     }
 
+    function originalEpisodeUrl(data){
+        var candidates=[data&&data.referer,epLink];
+        for(var i=0;i<candidates.length;i++){
+            try{
+                var url=new URL(String(candidates[i]||''));
+                if(url.protocol==='https:'&&url.hostname==='meusanimes.blog'&&
+                    !url.port&&!url.username&&!url.password&&/^\/e\/[^/]+\/?$/.test(url.pathname))return url.href;
+            }catch(e){}
+        }
+        return '';
+    }
+
+    function exibirPlayerOriginal(data){
+        var originalUrl=originalScraperIframe(data);
+        if(!originalUrl){
+            mostrarErro('Player original indisponível','O scraper não publicou um iframe seguro para este episódio.',originalEpisodeUrl(data));
+            return false;
+        }
+        var wrapper=document.getElementById('video-wrapper');
+        if(!wrapper){mostrarErro('Player indisponível','A área do vídeo não foi encontrada.',originalEpisodeUrl(data));return false;}
+        var frame=document.createElement('iframe');
+        frame.id='original-scraper-frame';
+        frame.title='Player original do episódio';
+        frame.loading='eager';
+        frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+        frame.allowFullscreen=true;
+        frame.referrerPolicy='origin';
+        frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-forms');
+        frame.setAttribute('data-player-mode','original');
+        wrapper.textContent='';
+        wrapper.appendChild(frame);
+        frame.src=originalUrl;
+        var originalLink=document.getElementById('original-player-link');
+        if(originalLink){originalLink.href=originalUrl;originalLink.hidden=false;}
+        var qualitySummary=document.getElementById('quality-summary');
+        if(qualitySummary)qualitySummary.textContent='Player original do scraper';
+        castSourceUrl='';castIframeUrl=castIframeFromData(data);updateCastContext();
+        atualizarIdentificacaoEpisodio(null);
+        if(window.RabbitHubWatchlist){
+            var listed=window.RabbitHubWatchlist.find(animeSlug);
+            if(listed&&listed.status==='quero-assistir')window.RabbitHubWatchlist.updateStatus(animeSlug,'assistindo');
+        }
+        return true;
+    }
+
     async function carregarPlayer() {
         if (!epLink) {
             mostrarErro('Nenhum episódio selecionado.', 'Volte e selecione um episódio para assistir.');
@@ -1822,65 +1860,21 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         // final é negociada com o provedor.
         revelarTelaPlayer();
         try {
-            // A página leve e a resolução do provedor começam juntas. O mesmo
-            // fluxo publicado na Vercel atende navegador e Android WebView.
-            var playerModeJob = customPlayerEnabledForEpisode();
-            var fastJob = AF.player(epLink, {
-                resolveProvider: false,
+            // O scraper obtém a URL do player final do provedor. O iframe
+            // intermediário da fonte bloqueia incorporação fora do seu domínio.
+            var playerData = await AF.player(epLink, {
+                resolveProvider: true,
                 requireProvider: false,
                 direct: false
             });
-            var customPlayerEnabled = await playerModeJob;
-            var providerJob = customPlayerEnabled ? AF.player(epLink, {
-                resolveProvider: true,
-                // Se a API não revelar o provedor final, a SPA original ainda
-                // será usada como fallback isolado.
-                requireProvider: true,
-                direct: false
-            }) : null;
-            var resolutionStartedAt = Date.now();
-            var fastData = await fastJob;
-            if (!animeSlug && fastData && fastData.animeSlug) animeSlug = fastData.animeSlug;
-            var detailsJob = carregarDetalhesEmSegundoPlano();
-
-            // Aguarda a troca do agregador pelo provedor final. Se a sessão
-            // precisar ser preparada, a mesma tentativa recebe uma extensão.
-            var playerData = fastData;
-            if(customPlayerEnabled){
-                var startupLimit = 12000;
-                var remainingWait = Math.max(120,startupLimit - (Date.now() - resolutionStartedAt));
-                var providerResult = await limiteDeEspera(providerJob,remainingWait);
-                if (!providerResult.ready) {
-                    atualizarTextoDeCarregamento('Finalizando a conexão com a fonte...');
-                    providerResult = await limiteDeEspera(providerJob,12000);
-                }
-                playerData = providerResult.ready && providerResult.value
-                    ? providerResult.value : fastData;
-                if ((!playerData || playerData.erro) && fastData && !fastData.erro &&
-                        ((fastData.sources && fastData.sources.length) || playerIframeFallback(fastData))) {
-                    playerData = fastData;
-                }
-            }
             if (!playerData || playerData.erro) {
                 if (retryCount < 1) { retryCount++; setTimeout(carregarPlayer, 1200); return; }
-                mostrarErro('Erro ao carregar vídeo', playerData && playerData.erro ? playerData.erro : 'A fonte do episódio não respondeu.');
+                mostrarErro('Erro ao carregar vídeo', playerData && playerData.erro ? playerData.erro : 'A fonte do episódio não respondeu.',originalEpisodeUrl(null));
                 return;
             }
-
-            // A fonte MP4/HLS mantém o player X-Bunny Animes. Se não existir,
-            // o iframe confiável e isolado abaixo garante a reprodução.
-            if (customPlayerEnabled && !(playerData.sources && playerData.sources.length) && typeof AF.resolvePlayerMedia === 'function') {
-                atualizarTextoDeCarregamento('Selecionando a melhor qualidade...');
-                // Uma tentativa do proxy pode consumir 15s antes de repetir.
-                // O limite antigo de 18s descartava a resposta da segunda
-                // tentativa e abria um iframe sem eventos de progresso.
-                var sourceResult = await limiteDeEspera(AF.resolvePlayerMedia(playerData),45000);
-                if (sourceResult.ready && sourceResult.value) {
-                    playerData = Object.assign({}, playerData, sourceResult.value);
-                }
-            }
             if (!animeSlug && playerData.animeSlug) animeSlug = playerData.animeSlug;
-            exibirPlayer(playerData,!customPlayerEnabled);
+            if(!exibirPlayerOriginal(playerData))return;
+            var detailsJob = carregarDetalhesEmSegundoPlano();
             // A própria página leve do episódio já informa anterior/próximo.
             // Ela é somente fallback: o inventário completo, quando disponível,
             // tem a ordem canônica de temporada e nunca pode ser sobrescrito.
@@ -1892,7 +1886,7 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         } catch(e) {
             console.error(e);
             if (retryCount < 1) { retryCount++; setTimeout(carregarPlayer, 1200); return; }
-            mostrarErro('Erro ao conectar', 'Verifique sua conexão e tente novamente.');
+            mostrarErro('Erro ao conectar', 'Verifique sua conexão e tente novamente.',originalEpisodeUrl(null));
         }
     }
 
@@ -2852,11 +2846,12 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         // Sinopse, lista e navegação são preenchidas em segundo plano.
     }
 
-    function mostrarErro(titulo, msg) {
+    function mostrarErro(titulo, msg, sourceUrl) {
         document.getElementById('loading').style.display = 'none';
         document.getElementById('conteudo').style.display = 'block';
         document.getElementById('conteudo').innerHTML =
             '<div class="error-box" role="alert" style="margin-top:60px"><h3>' + escapeAnimeHtml(titulo) + '</h3><p>' + escapeAnimeHtml(msg) + '</p>' +
+            (sourceUrl ? '<a href="' + escapeAnimeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">Abrir episódio na fonte original</a>' : '') +
             '<button class="retry-btn" type="button" onclick="location.reload()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Tentar novamente</button></div>';
     }
 
