@@ -5,7 +5,7 @@
   var saved=null;
   try{saved=localStorage.getItem(STORAGE_KEY);}catch(error){}
   var query=location.search.match(/[?&]tv=(1|0)(?:&|$)/);
-  var enabled=saved==='1'?true:saved==='0'?false:query?query[1]==='1':detected;
+  var enabled=saved==='1'?true:saved==='0'?false:query?query[1]==='1':true;
 
   function apply(value){
     enabled=!!value;
@@ -30,6 +30,6 @@
   window.addEventListener('storage',function(event){
     if(event.key!==STORAGE_KEY)return;
     if(event.newValue==='1'||event.newValue==='0')apply(event.newValue==='1');
-    else apply(query?query[1]==='1':detected);
+    else apply(query?query[1]==='1':true);
   });
 })();

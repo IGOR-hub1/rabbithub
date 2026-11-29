@@ -37,7 +37,7 @@
 
 
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-    <script src="tv-mode.js?v=20261122-2"></script>
+    <script src="tv-mode.js?v=20261129-1"></script>
     <meta name="theme-color" content="#0d0d0f">
     <meta name="color-scheme" content="dark">
     <meta name="description" content="Assista aos episódios no player do X-Bunny Animes.">
@@ -665,7 +665,7 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
 <link rel="stylesheet" href="player-mobile.css?v=20261116-2">
 <link rel="stylesheet" href="player-controls.css?v=20261118-1">
 <link rel="stylesheet" href="cast-share.css?v=20261121-1">
-<link rel="stylesheet" href="player-tv.css?v=20261122-2">
+<link rel="stylesheet" href="player-tv.css?v=20261129-1">
 </head>
 <body data-page="player">
 
@@ -1226,18 +1226,18 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
     function customPlayerEnabledForEpisode(){
         return new Promise(function(resolve){
             var settled=false;
-            var timer=window.setTimeout(function(){finish(true);},8000);
+            var timer=window.setTimeout(function(){finish(false);},4000);
             function finish(value){
                 if(settled)return;
                 settled=true;window.clearTimeout(timer);resolve(value);
             }
             try {
-                if(!window.firebase || !window.DK_FIREBASE_CONFIG) return finish(true);
+                if(!window.firebase || !window.DK_FIREBASE_CONFIG) return finish(false);
                 if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(window.DK_FIREBASE_CONFIG);
-                firebase.database().ref('dk_broadcast/config/customPlayerEnabled').once('value').then(function(snapshot){
-                    finish(snapshot.val() !== false);
-                },function(){ finish(true); });
-            } catch(e){ finish(true); }
+                firebase.database().ref('dk_broadcast/config/playerMode').once('value').then(function(snapshot){
+                    finish(snapshot.val() === 'custom');
+                },function(){ finish(false); });
+            } catch(e){ finish(false); }
         });
     }
 

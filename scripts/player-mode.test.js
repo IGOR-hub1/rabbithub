@@ -25,9 +25,9 @@ test('modo original usa o iframe publicado pelo scraper antes do provedor resolv
     assert.match(html,/originalLink\.href=originalIframe/);
 });
 
-test('a configuração pública desliga o player personalizado somente com false explícito', async () => {
+test('somente uma ativação explícita permite o player personalizado', async () => {
     const pathRead=[];
-    let stored=false;
+    let stored='original';
     const firebase={apps:[{}],database(){return {ref(path){pathRead.push(path);return {once(){return Promise.resolve({val(){return stored;}});}};}};}};
     const context=vm.createContext({
         Promise,
@@ -36,11 +36,14 @@ test('a configuração pública desliga o player personalizado somente com false
     });
     vm.runInContext(extract('    function customPlayerEnabledForEpisode(){', '    var allEpisodes = [];'),context);
     assert.equal(await context.customPlayerEnabledForEpisode(),false);
-    stored=null;
+    stored='custom';
     assert.equal(await context.customPlayerEnabledForEpisode(),true);
+    stored=true;
+    assert.equal(await context.customPlayerEnabledForEpisode(),false);
     assert.deepEqual(pathRead,[
-        'dk_broadcast/config/customPlayerEnabled',
-        'dk_broadcast/config/customPlayerEnabled'
+        'dk_broadcast/config/playerMode',
+        'dk_broadcast/config/playerMode',
+        'dk_broadcast/config/playerMode'
     ]);
 });
 
@@ -71,7 +74,7 @@ test('admin grava a escolha global na configuração protegida', () => {
     const admin=fs.readFileSync(path.join(__dirname,'../public/admin.html'),'utf8');
     const rules=JSON.parse(fs.readFileSync(path.join(__dirname,'../API ANIMES E CHAT/database.rules.json'),'utf8'));
     assert.match(admin,/id="customPlayerEnabled"/);
-    assert.match(admin,/db\.ref\('dk_broadcast\/config\/customPlayerEnabled'\)\.set\(enabled\)/);
+    assert.match(admin,/db\.ref\('dk_broadcast\/config'\)\.update\(\{playerMode:enabled\?'custom':'original',customPlayerEnabled:enabled\}\)/);
     assert.equal(rules.rules.dk_broadcast.config['.read'],true);
     assert.match(rules.rules.dk_broadcast.config['.write'],/root\.child\('admins'\)/);
 });

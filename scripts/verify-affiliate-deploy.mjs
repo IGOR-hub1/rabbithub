@@ -40,9 +40,9 @@ const missing = required.filter(file => !fs.statSync(path.join(root, file), {thr
 if (missing.length) throw new Error('Deploy incompleto. Arquivos ausentes: ' + missing.join(', '));
 const adminHtml = fs.readFileSync(path.join(root, 'public/admin.html'), 'utf8');
 const playerHtml = fs.readFileSync(path.join(root, 'public/player-animes.html'), 'utf8');
-if (!adminHtml.includes("dk_broadcast/config/customPlayerEnabled") ||
+if (!adminHtml.includes("playerMode:enabled?'custom':'original'") ||
     !playerHtml.includes('originalScraperIframe') ||
-    !playerHtml.includes('dk_broadcast/config/customPlayerEnabled')) {
+    !playerHtml.includes('dk_broadcast/config/playerMode')) {
   throw new Error('Deploy incompleto. A opção global de player não está nas páginas publicadas.');
 }
 if (config.framework !== null || config.outputDirectory !== 'public' ||

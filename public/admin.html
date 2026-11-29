@@ -1522,8 +1522,8 @@ body{
           <div class="panel-head"><div class="panel-title"><span class="settings-section-number">04</span><h3>Player dos animes</h3><p>Modo de reprodução aplicado a todos os usuários</p></div></div>
           <div class="panel-body">
             <div class="setting-row">
-              <div class="setting-copy"><strong>Player personalizado</strong><small>Desative para abrir o iframe original publicado pelo scraper em todos os episódios. A escolha vale para novas aberturas; o vídeo atual não será interrompido.</small></div>
-              <div class="setting-control"><div class="toggle-row"><div class="toggle-copy"><strong id="customPlayerState">Player personalizado ativo</strong><small>Configuração global</small></div><label class="switch"><input id="customPlayerEnabled" type="checkbox" checked disabled aria-label="Ativar player personalizado para todos os usuários"><span></span></label></div></div>
+              <div class="setting-copy"><strong>Player personalizado</strong><small>Desligado por padrão. Os episódios abrem no iframe original do scraper; ative e salve aqui para trocar o player de todos os usuários nas próximas aberturas.</small></div>
+              <div class="setting-control"><div class="toggle-row"><div class="toggle-copy"><strong id="customPlayerState">Iframe original ativo</strong><small>Configuração global</small></div><label class="switch"><input id="customPlayerEnabled" type="checkbox" disabled aria-label="Ativar player personalizado para todos os usuários"><span></span></label></div></div>
             </div>
             <div class="field-row"><button class="btn" id="savePlayerMode" type="button" disabled>Salvar modo do player</button></div>
             <div class="notice" id="playerModeStatus" role="status" aria-live="polite" style="margin:12px 0 18px">Carregando configuração global...</div>
@@ -2336,7 +2336,8 @@ body{
     };
     var config={
       playerChatEnabled:true,
-      customPlayerEnabled:true,
+      customPlayerEnabled:false,
+      playerMode:'original',
       profileBanners:{items:[]},
       updatedAt:firebase.database.ServerValue.TIMESTAMP
     };
@@ -2501,12 +2502,12 @@ body{
         $('supportWhatsappUrl').value = config.supportWhatsappUrl || '';
         $('playerChatEnabled').checked = config.playerChatEnabled !== false;
         $('playerChatState').textContent = config.playerChatEnabled === false ? 'Botão escondido' : 'Exibir botão';
-        $('customPlayerEnabled').checked = config.customPlayerEnabled !== false;
+        $('customPlayerEnabled').checked = config.playerMode === 'custom';
         $('customPlayerEnabled').disabled = false;
-        $('customPlayerState').textContent = config.customPlayerEnabled === false ? 'Iframe original ativo' : 'Player personalizado ativo';
-        $('playerModeStatus').textContent = config.customPlayerEnabled === false
-          ? 'O iframe original do scraper será usado nas próximas aberturas.'
-          : 'O player personalizado será usado nas próximas aberturas.';
+        $('customPlayerState').textContent = config.playerMode === 'custom' ? 'Player personalizado ativo' : 'Iframe original ativo';
+        $('playerModeStatus').textContent = config.playerMode === 'custom'
+          ? 'O player personalizado será usado nas próximas aberturas.'
+          : 'O iframe original do scraper será usado nas próximas aberturas.';
         $('savePlayerMode').disabled = false;
         $('saveSettings').disabled=false;
       }
@@ -3411,7 +3412,7 @@ body{
       if(!settingsHydrated){toast('Aguarde a leitura das configurações no Firebase antes de salvar.','err');return;}
       var enabled = $('customPlayerEnabled').checked;
       $('savePlayerMode').disabled = true;
-      db.ref('dk_broadcast/config/customPlayerEnabled').set(enabled).then(function(){
+      db.ref('dk_broadcast/config').update({playerMode:enabled?'custom':'original',customPlayerEnabled:enabled}).then(function(){
         $('playerModeStatus').textContent = enabled
           ? 'Player personalizado publicado para todos os usuários.'
           : 'Iframe original do scraper publicado para todos os usuários.';
@@ -3474,4 +3475,3 @@ body{
 </script>
 </body>
 </html>
-

@@ -36,11 +36,11 @@ test('Modo TV inicia ligado em navegador identificado como Smart TV',()=>{
   assert.equal(app.classes.has('rh-tv-mode'),true);
   assert.equal(app.values.has('rh_tv_mode'),false,'deteccao automatica nao grava escolha manual');
 });
-test('PC e Android comum iniciam com Modo TV desligado',()=>{
+test('PC e Android comum também iniciam com Modo TV ligado',()=>{
   for(const agent of ['Mozilla/5.0 Windows Chrome','Mozilla/5.0 Android 14 Chrome WebView']){
     const app=boot(agent);
-    assert.equal(app.mode.isEnabled(),false,agent);
-    assert.equal(app.classes.has('rh-tv-mode'),false,agent);
+    assert.equal(app.mode.isEnabled(),true,agent);
+    assert.equal(app.classes.has('rh-tv-mode'),true,agent);
   }
 });
 test('escolha salva prevalece sobre deteccao e URL temporaria',()=>{
@@ -68,4 +68,6 @@ test('alteracao em outra aba atualiza o modo sem recarregar',()=>{
   assert.equal(app.mode.isEnabled(),true);
   app.listeners.storage({key:'rh_tv_mode',newValue:'0'});
   assert.equal(app.mode.isEnabled(),false);
+  app.listeners.storage({key:'rh_tv_mode',newValue:null});
+  assert.equal(app.mode.isEnabled(),true);
 });
