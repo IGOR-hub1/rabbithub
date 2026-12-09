@@ -771,7 +771,7 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
                     <div class="anime-mini-label">Assistindo</div>
                     <div class="anime-mini-title" id="anime-mini-title">—</div>
                 </div>
-                <a class="anime-mini-link" id="anime-mini-link" href="index.html" aria-label="Abrir página do anime">
+                <a class="anime-mini-link" id="anime-mini-link" href="index.html" aria-label="Voltar para a página do anime">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     Detalhes
                 </a>
@@ -2014,7 +2014,7 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         var current = allEpisodes[epIndex];
         atualizarIdentificacaoEpisodio(current);
 
-        if (animeTitulo || animeCapa) {
+        if (animeTitulo || animeCapa || animeSlug) {
             var miniRow = document.getElementById('anime-mini-row');
             miniRow.style.display = 'flex';
             document.getElementById('anime-mini-title').textContent = animeTitulo || 'Anime';
@@ -2143,7 +2143,7 @@ html.rh-player-fullscreen,html.rh-player-fullscreen body{overflow:hidden!importa
         atualizarIdentificacaoEpisodio(null);
 
         // Mini info anime
-        if (animeTitulo || animeCapa) {
+        if (animeTitulo || animeCapa || animeSlug) {
             var miniRow = document.getElementById('anime-mini-row');
             miniRow.style.display = 'flex';
             document.getElementById('anime-mini-title').textContent = animeTitulo || 'Anime';

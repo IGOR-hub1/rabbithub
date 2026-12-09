@@ -2348,64 +2348,12 @@ body{padding-top:65px}
             });
         }
         function renderPlanos(){
-            var access = window.RabbitHubPlans && window.RabbitHubPlans.get ? window.RabbitHubPlans.get() : {name:'Free'};
-            var activeKey = String(access.key || '').toLowerCase();
-            var vipActive = activeKey === 'vip';
-            function card(key, name, badge, description, features, active, buttonText){
-                var items = features.map(function(item){
-                    var roadmap = item && typeof item === 'object' && item.roadmap === true;
-                    var label = item && typeof item === 'object' ? item.text : item;
-                    return '<li class="' + (roadmap ? 'is-roadmap' : '') + '"><span>' + escapeHtml(label) + '</span>' + (roadmap ? '<small>Em breve</small>' : '') + '</li>';
-                }).join('');
-                return '<article class="plan-card ' + key + (active ? ' current' : '') + '">' +
-                    '<div class="plan-card-head"><div><div class="plan-card-name">' + escapeHtml(name) + '</div><div class="plan-card-price">' + (key === 'free' ? 'Para começar' : 'Valor indisponível') + '</div></div><span class="plan-card-badge">' + escapeHtml(badge) + '</span></div>' +
-                    '<p class="plan-card-description">' + escapeHtml(description) + '</p>' +
-                    '<ul class="plan-card-features">' + items + '</ul>' +
-                    '<button class="plan-request-btn" type="button"' + (key !== 'free' ? ' data-plan-id="' + key + '"' : '') + (!active && key !== 'free' ? ' data-plan-request="' + escapeHtml(name) + '"' : '') + ' disabled>' + escapeHtml(buttonText) + '</button>' +
-                '</article>';
-            }
             return '<section class="reference-screen plans-reference-screen">' +
-                renderLibraryIntro('Planos X-Bunny Animes','Escolha o seu jeito de assistir','Do catálogo essencial à personalização completa do seu espaço.','3 opções','plans') +
-                '<div class="reference-screen-body"><div class="plans-grid">' +
-                    card('free','Free','Essencial','Para conhecer o catálogo e assistir sem complicação.', [
-                        'Catálogo de animes, filmes e categorias',
-                        'Conteúdos dublados e legendados',
-                        'Perfil pessoal vinculado ao e-mail',
-                        'Foto de perfil personalizada por link',
-                        'Histórico salvo no dispositivo',
-                        'Filtro de conteúdo e identificação de fillers'
-                    ], activeKey === 'free' || (!activeKey && !vipActive), 'Plano atual') +
-                    card('vip','VIP','Mais popular','Mais liberdade para personalizar sua experiência de assistir.', [
-                        'Tudo do plano Free',
-                        'Progresso de cada episódio sincronizado',
-                        'Tema personalizado',
-                        'Troca automática de fonte com retomada',
-                        'Pular abertura e encerramento',
-                        'Contagem para o próximo episódio',
-                        'Pesquisas recentes e sugestões',
-                        'Comentários protegidos contra spoilers',
-                        'Dispositivos conectados e sessões remotas',
-                        'Alertas de novos episódios',
-                        'Recomendações personalizadas por IA',
-                        'Gestos avançados no player',
-                        'Backup e exportação do perfil',
-                        {text:'Favoritos sincronizados entre dispositivos', roadmap:true}
-                    ], vipActive, vipActive ? 'Plano atual' : 'Assinar VIP') +
-                    card('plus','Plus','Em desenvolvimento','A experiência mais avançada do X-Bunny Animes, construída para quem quer ir além.', [
-                        'Tudo do plano VIP',
-                        {text:'IA avançada que aprende suas preferências', roadmap:true},
-                        {text:'Guia de fillers com resumo por episódio', roadmap:true},
-                        {text:'Sincronização de favoritos e configurações', roadmap:true},
-                        {text:'Personalização avançada de transições e efeitos', roadmap:true},
-                        {text:'Acesso antecipado a novas funções', roadmap:true},
-                        {text:'Atendimento prioritário', roadmap:true}
-                    ], activeKey === 'plus', activeKey === 'plus' ? 'Plano atual' : 'Assinar Plus') +
-                '</div><section class="plan-coupon" aria-labelledby="plan-coupon-title"><h4 id="plan-coupon-title">Cupom de desconto</h4>' +
-                '<div class="plan-coupon-fields"><label>Plano para o cupom<select id="plan-coupon-plan"><option value="vip">VIP</option><option value="plus">Plus</option></select></label>' +
-                '<label>Cupom de desconto<input id="plan-coupon-code" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Digite seu código"></label>' +
-                '<button type="button" id="plan-coupon-apply">Aplicar</button></div><div id="plan-coupon-summary" role="status">Informe um cupom para consultar o desconto.</div></section>' +
-                '<section class="pix-history" aria-labelledby="pix-history-title"><h4 id="pix-history-title">Meus pedidos Pix</h4><div id="pix-history-list" role="status">Consultando pedidos...</div></section></div>' +
-                '<p class="reference-screen-footer plan-contact-note" id="plan-contact-note" role="status">Os pedidos e seus estados são confirmados pelo Mercado Pago.</p></section>';
+                renderLibraryIntro('Planos X-Bunny Animes','Planos temporariamente em manutenção','Estamos atualizando esta área. A assinatura e os novos pedidos estarão disponíveis novamente quando a manutenção terminar.','Em manutenção','plans') +
+                '<div class="reference-screen-body"><div role="status" style="max-width:720px;margin:0 auto;padding:28px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.035);text-align:center">' +
+                '<strong style="display:block;font-size:18px;margin-bottom:10px">Voltamos em breve</strong>' +
+                '<p style="color:var(--text-muted);line-height:1.7">Enquanto isso, sua conta e o plano já ativo continuam disponíveis normalmente.</p>' +
+                '</div></div></section>';
         }
         document.addEventListener('rh:tv-modechange',function(){
             var toggle=document.getElementById('cfg-tv-mode');
@@ -2956,105 +2904,7 @@ body{padding-top:65px}
                 if(available.length)showPixCheckout(available[0],available[0].planId);
             }).catch(function(){});
         }
-        function bindPlanRequests(){
-            appliedPlanCoupon=null;
-            loadPlanPrices().then(resumePendingPix);
-            loadPlanOrderHistory();
-            var note = sheetBody.querySelector('#plan-contact-note');
-            var couponCodeInput=sheetBody.querySelector('#plan-coupon-code');
-            var couponPlanInput=sheetBody.querySelector('#plan-coupon-plan');
-            var couponSummary=sheetBody.querySelector('#plan-coupon-summary');
-            var couponApply=sheetBody.querySelector('#plan-coupon-apply');
-            function clearCoupon(){appliedPlanCoupon=null;couponSummary.textContent='Informe um cupom para consultar o desconto.';}
-            couponCodeInput.addEventListener('input',clearCoupon);
-            couponPlanInput.addEventListener('change',clearCoupon);
-            couponApply.addEventListener('click',function(){
-                var state=window.RabbitHubSession&&window.RabbitHubSession.get?window.RabbitHubSession.get():null;
-                var user=state&&state.authUser,planId=couponPlanInput.value;
-                var code=couponCodeInput.value.trim().toUpperCase();
-                appliedPlanCoupon=null;
-                if(!state||state.status!=='authenticated'||!user||typeof user.getIdToken!=='function'){
-                    couponSummary.textContent='Entre na sua conta para aplicar o cupom.';return;
-                }
-                if(!/^[A-Z0-9]{6,20}$/.test(code)||!officialPlanPrices||!officialPlanPrices[planId]){
-                    couponSummary.textContent='Informe um cupom válido e aguarde os preços oficiais.';return;
-                }
-                couponApply.disabled=true;couponSummary.textContent='Validando cupom...';
-                Promise.resolve(user.getIdToken(false)).then(function(token){
-                    return fetch('/api/coupon-quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-                        body:JSON.stringify({planId:planId,couponCode:code}),cache:'no-store'});
-                }).then(function(response){return response.json().then(function(data){if(!response.ok)throw pixApiError(response,data,'Cupom indisponível.');return data;});})
-                .then(function(data){
-                    var quote=data&&data.quote;
-                    if(!quote||quote.planId!==planId||quote.couponCode!==code||
-                       quote.originalAmountCents!==officialPlanPrices[planId]||
-                       !Number.isSafeInteger(quote.discountCents)||quote.discountCents<=0||
-                       quote.amountCents+quote.discountCents!==quote.originalAmountCents)
-                        throw new Error('Resposta do cupom inválida.');
-                    if(!couponSummary.isConnected||couponCodeInput.value.trim().toUpperCase()!==code||couponPlanInput.value!==planId)return;
-                    appliedPlanCoupon=quote;
-                    couponSummary.replaceChildren();
-                    var line=document.createElement('strong');
-                    line.textContent='Original: '+formatPlanPrice(quote.originalAmountCents)+' · Desconto: −'+
-                        formatPlanPrice(quote.discountCents)+' · Final: '+formatPlanPrice(quote.amountCents);
-                    couponSummary.append(line,document.createTextNode(' · Cupom aplicado ao '+(planId==='vip'?'VIP':'Plus')+'.'));
-                }).catch(function(error){if(couponSummary.isConnected)couponSummary.textContent=error.message||'Cupom indisponível.';})
-                .finally(function(){if(couponApply.isConnected)couponApply.disabled=false;});
-            });
-            sheetBody.querySelectorAll('[data-plan-request]').forEach(function(button){
-                button.addEventListener('click', function(){
-                    if (button.disabled||pixRequestActive) return;
-                    var planId=button.getAttribute('data-plan-id');
-                    if(!officialPlanPrices||!officialPlanPrices[planId])return;
-                    var state=window.RabbitHubSession&&window.RabbitHubSession.get?window.RabbitHubSession.get():null;
-                    var user=state&&state.authUser;
-                    if(!state||state.status!=='authenticated'||state.ready!==true||!user||
-                       user.uid!==state.uid||typeof user.getIdToken!=='function'){
-                        if(note)note.innerHTML='Entre na sua conta para gerar o Pix. <a href="/login.html">Abrir login</a>';
-                        return;
-                    }
-                    pixRequestActive=true;
-                    pixResumeGeneration++;
-                    button.disabled = true;
-                    button.textContent='Consultando Pix...';
-                    if(note)note.textContent='Consultando sua cobrança Pix...';
-                    var controller=new AbortController();
-                    var timer=setTimeout(function(){controller.abort();},35000);
-                    Promise.resolve().then(function(){return user.getIdToken(false);}).then(function(token){
-                        if(!token)throw new Error('Sua sessão expirou. Entre novamente.');
-                        function obtain(attempt){
-                            return readPendingPix(token,planId,controller.signal).then(function(existing){
-                                if(existing)return existing;
-                                if(note)note.textContent='Preparando sua cobrança Pix de teste...';
-                                button.textContent='Gerando Pix...';
-                                var coupon=appliedPlanCoupon&&appliedPlanCoupon.planId===planId?appliedPlanCoupon.couponCode:null;
-                                return fetch('/api/pix-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-                                    body:JSON.stringify(coupon?{planId:planId,couponCode:coupon}:{planId:planId}),signal:controller.signal}).then(function(response){
-                                    return response.json().then(function(data){
-                                        if(!response.ok)throw pixApiError(response,data,'Pix indisponível.');
-                                        return data;
-                                    });
-                                });
-                            }).catch(function(error){
-                                if(error.status!==409||attempt>=4)throw error;
-                                return new Promise(function(resolve){setTimeout(resolve,2000);}).then(function(){return obtain(attempt+1);});
-                            });
-                        }
-                        return obtain(0);
-                    }).then(function(order){
-                        if(!button.isConnected||sheet.getAttribute('data-sheet-kind')!=='planos')return;
-                        showPixCheckout(order,planId);
-                    }).catch(function(error){
-                        if(!button.isConnected)return;
-                        if(note)note.textContent=error&&error.name==='AbortError'?'A solicitação demorou. Tente novamente; o mesmo pedido será reutilizado.':
-                            error&&error.message||'Não foi possível gerar o Pix agora.';
-                        button.disabled=false;
-                        button.textContent=planId==='vip'?'Assinar VIP':'Assinar Plus';
-                    }).finally(function(){clearTimeout(timer);pixRequestActive=false;});
-                });
-            });
-        }
-        var supportConfigSubscribed = false;
+        function bindPlanRequests(){}\n        var supportConfigSubscribed = false;
         function bindSupportContacts(){
             var buttons = sheetBody.querySelectorAll('[data-support-channel]');
             var status = sheetBody.querySelector('#support-contact-status');
