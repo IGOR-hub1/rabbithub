@@ -1,0 +1,43 @@
+name: Release readiness
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-readiness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Check server syntax
+        run: node --check server.js
+
+      - name: Verify Vercel deployment files
+        run: node scripts/verify-affiliate-deploy.mjs
+
+      - name: Check Firebase security configuration
+        run: node scripts/security-preflight.mjs
+
+      - name: Run regression suite
+        run: npm test
